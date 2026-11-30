@@ -189,6 +189,19 @@ namespace jeanf.audiosystems.tests
             Assert.IsTrue(_mixerManager.IsCurrentlyMuted, "a force mute was overridden by an in-flight unmute cycle");
         }
 
+        [UnityTest]
+        public IEnumerator Unmute_WithEmptyCurrentWeights_FallsBackToNormal()
+        {
+            // The editor's domain reload on entering play mode round-trips private fields and turns a
+            // null array into an empty one; Unmute then handed TransitionToSnapshots 3 snapshots and 0
+            // weights ("Number of items in name and weight lists don't match!") and the mixer stayed muted.
+            var f = typeof(MixerManager).GetField("_currentWeights", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.NotNull(f, "MixerManager._currentWeights not found - test and code drifted");
+            f.SetValue(_mixerManager, new float[0]);
+
+            yield return Unmuted();                  // an unhandled exception here fails the test via LogAssert
+        }
+
         // ---------------------------------------------------------------- helpers
 
         private IEnumerator Unmuted()
