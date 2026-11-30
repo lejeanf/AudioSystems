@@ -32,7 +32,9 @@ public class MixerManager : MonoBehaviour
     public float[] muteWeights;
     public float[] normalWeights;
     public float[] stethoscopeWeights;
-    private float[] _currentWeights; // either normal or stethoscope
+    // Either normal or stethoscope. NonSerialized: the editor's domain reload otherwise round-trips
+    // this private field and turns null into an empty array, which TransitionToSnapshots rejects.
+    [NonSerialized] private float[] _currentWeights;
     
     [SerializeField] public bool isDebug;
     [SerializeField] private float snapshotTransitionTime = 1.0f;
@@ -256,7 +258,8 @@ public class MixerManager : MonoBehaviour
 
     public async UniTask Unmute()
     {
-        _currentWeights ??= normalWeights; // assigning default weight in case currentWeight is null.
+        // Default to normal unless a valid weight set (normal or stethoscope) is already selected.
+        if (_currentWeights == null || _currentWeights.Length != snapshots.Length) _currentWeights = normalWeights;
 
         IsCurrentlyMuted = false;
         mainMixer.TransitionToSnapshots(snapshots, _currentWeights, snapshotTransitionTime);
